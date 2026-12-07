@@ -4,7 +4,7 @@ A general finite-element program for elastic and elastic–plastic analysis, wit
 
 Draw the outline and the crack line: Pascaline builds the spider web at the tip and fits it into the mesh around it, in free faces, structured faces and along 3-D crack fronts. Connect an LLM application through the built-in MCP server, or type your request in the Assistant panel, and watch the model being built, meshed and solved. J, K, T and C(t) along every crack, on your own computer, with no licence server.
 
-**[Download Pascaline 1.4.5 for Windows](../../releases/latest)** (287 MB zip, Windows 10 or 11, 64-bit)
+**[Download Pascaline 1.4.5 for Windows](../../releases/latest)** (287 MB zip, Windows 10 or 11, 64-bit) · [Website](https://sangmin727.github.io/Pascaline/)
 
 ## Crack-tip meshes it designs by itself
 

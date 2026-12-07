@@ -1,0 +1,838 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pascaline</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Pascaline">
+<meta property="og:description" content="A general finite-element program for elastic and elastic–plastic analysis, with self-designed crack-tip meshes and LLM interfaces (MCP server, assistant).">
+<meta property="og:url" content="https://sangmin727.github.io/Pascaline/">
+<meta property="og:image" content="https://sangmin727.github.io/Pascaline/img/window.webp">
+<meta name="description" content="Pascaline: a general finite-element program for elastic and elastic–plastic analysis that designs crack-tip spider-web meshes by itself and can be driven by an LLM through its MCP server and assistant.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+:root {
+  --ground: #EDF0EE;
+  --panel: #F7F8F6;
+  --ink: #17202A;
+  --muted: #56626E;
+  --rule: #CBD2D6;
+  --grid: #DCE1E3;
+  --brass: #8A5F12;
+  --brass-line: #B9862C;
+  --on-brass: #FFFFFF;
+  --steel: #255C8A;
+  --crack: #A9411B;
+  --plate: #FCFCFA;
+  --bubble: #FFFFFF;
+  --ok: #2F6B3A;
+  --display: "Barlow Condensed", "Arial Narrow", "Roboto Condensed", sans-serif;
+  --body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", Consolas, "Courier New", monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --ground: #0F1316; --panel: #161B1F; --ink: #E3E7E4; --muted: #9AA5AE; --rule: #2C353C; --grid: #20282E;
+    --brass: #D9AB52; --brass-line: #C99838; --on-brass: #12161A; --steel: #86B5DB; --crack: #E5845A;
+    --bubble: #1D2428; --ok: #7CC48A;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --ground: #0F1316; --panel: #161B1F; --ink: #E3E7E4; --muted: #9AA5AE; --rule: #2C353C; --grid: #20282E;
+  --brass: #D9AB52; --brass-line: #C99838; --on-brass: #12161A; --steel: #86B5DB; --crack: #E5845A;
+  --bubble: #1D2428; --ok: #7CC48A;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--ground); color: var(--ink); font: 16px/1.62 var(--body); }
+.wrap { max-width: 1120px; margin: 0 auto; padding-inline: 20px; }
+a { color: var(--steel); text-underline-offset: 3px; }
+a:focus-visible, button:focus-visible { outline: 2px solid var(--brass); outline-offset: 3px; }
+h1, h2, h3 { font-family: var(--display); font-weight: 700; line-height: 1.02; text-wrap: balance; margin: 0; }
+h2 { font-size: clamp(2rem, 4.2vw, 2.9rem); letter-spacing: .005em; }
+h3 { font-size: 1.45rem; font-weight: 600; letter-spacing: .01em; }
+p { margin: 0; }
+.mono { font-family: var(--mono); }
+.muted { color: var(--muted); }
+.label { font-family: var(--mono); font-size: .72rem; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
+
+/* top bar */
+.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--ground); border-bottom: 1px solid var(--rule); }
+.top .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-block: 10px; }
+.brand { display: flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; font-family: var(--display); font-size: 1.45rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.brand svg { width: 30px; height: 30px; color: var(--brass-line); flex: none; }
+.top nav { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: .92rem; }
+.top nav a { color: var(--muted); text-decoration: none; }
+.top nav a:hover { color: var(--ink); }
+@media (max-width: 720px) { .top nav .opt { display: none; } }
+
+/* hero */
+.hero { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); gap: 48px; align-items: center; padding-block: 52px 36px; }
+@media (max-width: 860px) { .hero { grid-template-columns: minmax(0, 1fr); gap: 32px; padding-block: 36px 24px; } }
+.hero h1 { font-size: clamp(3.6rem, 10vw, 6.6rem); text-transform: uppercase; letter-spacing: .02em; line-height: .88; }
+.hero .lead { margin-top: 20px; font-size: 1.22rem; line-height: 1.5; max-width: 34em; }
+.hero .sub { margin-top: 12px; color: var(--muted); max-width: 38em; }
+.cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+.btn { display: inline-flex; align-items: center; gap: 8px; padding: 11px 18px; border-radius: 3px; font: 600 .98rem var(--body); text-decoration: none; border: 1px solid var(--brass); cursor: pointer; }
+.btn.primary { background: var(--brass); color: var(--on-brass); }
+.btn.primary:hover { filter: brightness(1.08); }
+.btn.ghost { background: transparent; color: var(--ink); border-color: var(--rule); }
+.btn.ghost:hover { border-color: var(--muted); }
+.btn[aria-disabled="true"] { background: transparent; color: var(--muted); border-style: dashed; border-color: var(--rule); cursor: default; filter: none; }
+
+/* the title block of an engineering drawing */
+.titleblock { margin-top: 32px; display: grid; grid-template-columns: repeat(5, minmax(0, auto)); border: 1px solid var(--ink); width: fit-content; max-width: 100%; }
+.titleblock > div { padding: 6px 12px 7px; border-left: 1px solid var(--ink); display: grid; gap: 2px; }
+.titleblock > div:first-child { border-left: 0; }
+.titleblock .v { font-family: var(--mono); font-size: .92rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+@media (max-width: 560px) {
+  .titleblock { grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+  .titleblock > div { border-left: 0; border-top: 1px solid var(--ink); }
+  .titleblock > div:nth-child(-n+2) { border-top: 0; }
+  .titleblock > div:nth-child(even) { border-left: 1px solid var(--ink); }
+  .titleblock > div:last-child { grid-column: 1 / -1; border-left: 0; }
+}
+
+.web { margin: 0; }
+.web canvas { display: block; width: 100%; max-width: 520px; aspect-ratio: 1 / 1; margin-inline: auto; background: var(--panel); border: 1px solid var(--rule); }
+.web figcaption { max-width: 520px; margin: 10px auto 0; font-size: .86rem; color: var(--muted); }
+
+/* the assistant transcript of the hero */
+.chat { margin: 0; }
+.chat .panel { border: 1px solid var(--ink); background: var(--panel); }
+.chat .head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 12px; padding: 8px 14px; border-bottom: 1px solid var(--ink); }
+.chat .head .mono { font-size: .76rem; color: var(--muted); overflow-wrap: anywhere; }
+.chat .body { padding: 16px 14px 18px; display: grid; gap: 12px; font-size: .9rem; line-height: 1.5; }
+.chat .you { justify-self: end; max-width: 86%; background: var(--bubble); border: 1px solid var(--rule); border-radius: 3px; padding: 7px 12px; }
+.chat .call { font-family: var(--mono); font-size: .76rem; line-height: 1.5; color: var(--muted); border-left: 2px solid var(--brass-line); padding: 2px 0 2px 10px; overflow-wrap: anywhere; }
+.chat .call .fn { color: var(--ink); font-weight: 500; }
+.chat .call .ok { color: var(--ok); font-weight: 500; }
+.chat .ai ul { margin: 4px 0 0; padding-left: 1.1em; }
+.chat .ai li::marker { color: var(--brass); }
+.chat figcaption { margin-top: 10px; font-size: .84rem; color: var(--muted); }
+@media (prefers-reduced-motion: no-preference) {
+  .chat .body > * { animation: rise .45s ease-out both; }
+  .chat .body > :nth-child(2) { animation-delay: .5s; }
+  .chat .body > :nth-child(3) { animation-delay: 1.1s; }
+  .chat .body > :nth-child(4) { animation-delay: 1.8s; }
+  .chat .body > :nth-child(5) { animation-delay: 2.3s; }
+  .chat .body > :nth-child(6) { animation-delay: 2.9s; }
+}
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* the crack-tip meshes */
+.meshgrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; margin-top: 32px; align-items: start; }
+@media (max-width: 1000px) { .meshgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 520px) { .meshgrid { grid-template-columns: minmax(0, 1fr); } }
+.meshgrid figure { margin: 0; }
+.meshgrid .plate { padding: 6px; }
+.meshgrid img { display: block; width: 100%; height: 220px; object-fit: cover; object-position: center; }
+.meshgrid figcaption { margin-top: 8px; font-size: .86rem; color: var(--muted); }
+
+/* the LLM interfaces */
+.ways { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; margin-top: 36px; border-top: 2px solid var(--ink); }
+@media (max-width: 900px) { .ways { grid-template-columns: minmax(0, 1fr); } }
+.ways > div { padding: 18px 24px 22px 0; display: grid; gap: 10px; align-content: start; border-bottom: 1px solid var(--rule); }
+@media (min-width: 901px) { .ways > div + div { padding-left: 24px; border-left: 1px solid var(--rule); } }
+.ways .big { font-family: var(--display); font-size: 2.6rem; font-weight: 700; line-height: 1; color: var(--brass); }
+.ways .for { font-size: .86rem; color: var(--muted); }
+.ways p { font-size: .95rem; }
+code { font-family: var(--mono); font-size: .88em; }
+
+.pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; margin-top: 36px; align-items: start; }
+@media (max-width: 900px) { .pair { grid-template-columns: minmax(0, 1fr); } }
+.cfg { margin-top: 0; border: 1px solid var(--ink); background: var(--panel); }
+.cfg .bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 10px 14px 0; border-bottom: 1px solid var(--rule); }
+.cfg [role="tablist"] { display: flex; flex-wrap: wrap; gap: 2px; }
+.cfg [role="tab"] { font: 500 .86rem var(--body); color: var(--muted); background: transparent; border: 0; border-bottom: 2px solid transparent; padding: 6px 10px 8px; cursor: pointer; }
+.cfg [role="tab"][aria-selected="true"] { color: var(--ink); border-bottom-color: var(--brass); }
+.cfg .pane { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: start; padding: 14px; }
+.cfg .pane[hidden] { display: none; }
+.cfg pre { margin: 0; font: .84rem/1.55 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.cfg .where { grid-column: 1 / -1; font-size: .86rem; color: var(--muted); }
+
+.rails { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 40px; margin: 22px 0 0; padding: 0; list-style: none; }
+@media (max-width: 760px) { .rails { grid-template-columns: minmax(0, 1fr); } }
+.rails li { padding: 12px 0; border-bottom: 1px solid var(--rule); font-size: .95rem; }
+.rails b { font-weight: 600; }
+.sub-h { margin-top: 48px; font-size: 1.6rem; }
+
+/* sections */
+section { padding-block: 64px 8px; }
+.intro { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 40px; align-items: start; }
+.intro p { max-width: 36em; }
+@media (max-width: 860px) { .intro { grid-template-columns: minmax(0, 1fr); gap: 20px; } }
+.intro .body { display: grid; gap: 14px; color: var(--ink); }
+
+#what .quant { margin-top: 36px; }
+.quant { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 0 28px; border-top: 1px solid var(--rule); }
+.quant > div { padding: 18px 18px 18px 0; border-bottom: 1px solid var(--rule); display: grid; gap: 4px; align-content: start; }
+.quant .sym { font-family: var(--display); font-size: 2rem; font-weight: 600; color: var(--brass); line-height: 1; }
+.quant .unit { font-family: var(--mono); font-size: .82rem; color: var(--muted); }
+.quant p { font-size: .95rem; }
+
+.steps { list-style: none; padding: 0; margin: 32px 0 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px 24px; counter-reset: s; }
+@media (max-width: 900px) { .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 520px) { .steps { grid-template-columns: minmax(0, 1fr); } }
+.steps li { counter-increment: s; display: grid; gap: 4px; align-content: start; border-top: 2px solid var(--ink); padding-top: 10px; }
+.steps li::before { content: counter(s); font-family: var(--mono); font-size: .8rem; color: var(--brass); }
+.steps p { font-size: .94rem; color: var(--muted); }
+
+figure.shot { margin: 40px 0 0; }
+figure.shot img { display: block; width: 100%; height: auto; border: 1px solid var(--rule); }
+figure.shot figcaption { margin-top: 10px; font-size: .88rem; color: var(--muted); max-width: 60em; }
+.plate { background: var(--plate); border: 1px solid var(--rule); padding: 12px; }
+.plate img { border: 0 !important; }
+
+.feats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px 36px; margin-top: 32px; }
+@media (max-width: 900px) { .feats { grid-template-columns: minmax(0, 1fr); } }
+.feats > div { display: grid; gap: 10px; align-content: start; }
+.feats ul { margin: 0; padding-left: 1.1em; display: grid; gap: 6px; font-size: .95rem; }
+.feats li::marker { color: var(--brass); }
+
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px 40px; margin-top: 28px; }
+.stats div { display: grid; }
+.stats b { font-family: var(--display); font-size: 3rem; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+.stats span { font-size: .88rem; color: var(--muted); }
+.tbl { overflow-x: auto; margin-top: 28px; border-top: 2px solid var(--ink); }
+table { border-collapse: collapse; width: 100%; min-width: 640px; font-size: .93rem; }
+th, td { text-align: left; padding: 9px 14px 9px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th { font-family: var(--mono); font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 500; }
+td.n { font-family: var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; padding-right: 22px; }
+th.n { text-align: right; padding-right: 22px; }
+.note { margin-top: 14px; font-size: .9rem; color: var(--muted); max-width: 60em; }
+
+.get { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; margin-top: 32px; }
+@media (max-width: 860px) { .get { grid-template-columns: minmax(0, 1fr); gap: 36px; } }
+.install { list-style: none; padding: 0; margin: 14px 0 0; display: grid; gap: 16px; counter-reset: i; }
+.install li { counter-increment: i; display: grid; grid-template-columns: 2.2em minmax(0, 1fr); gap: 2px 8px; }
+.install li::before { content: counter(i); grid-row: span 2; font-family: var(--display); font-size: 1.9rem; font-weight: 700; color: var(--brass); line-height: 1; }
+.install b { font-weight: 600; }
+.install span { color: var(--muted); font-size: .94rem; }
+dl.req { margin: 14px 0 0; display: grid; grid-template-columns: minmax(0, 9em) minmax(0, 1fr); gap: 10px 16px; font-size: .95rem; }
+dl.req dt { color: var(--muted); }
+dl.req dd { margin: 0; }
+
+.dl { margin-top: 40px; border: 1px solid var(--ink); background: var(--panel); }
+.dl header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; padding: 18px 20px; border-bottom: 1px solid var(--ink); }
+.dl header h3 { font-size: 1.7rem; }
+.dl .rows { display: grid; }
+.dl .row { display: grid; grid-template-columns: minmax(0, 9.5em) minmax(0, 1fr) auto; gap: 8px 16px; align-items: center; padding: 12px 20px; border-bottom: 1px solid var(--rule); }
+.dl .row:last-child { border-bottom: 0; }
+.dl .row .val { font-family: var(--mono); font-size: .9rem; overflow-wrap: anywhere; }
+@media (max-width: 620px) { .dl .row { grid-template-columns: minmax(0, 1fr) auto; } .dl .row .label { grid-column: 1 / -1; } }
+.copy { font: 500 .8rem var(--body); padding: 5px 10px; border: 1px solid var(--rule); border-radius: 3px; background: transparent; color: var(--ink); cursor: pointer; white-space: nowrap; }
+.copy:hover { border-color: var(--muted); }
+.pending { font-size: .88rem; color: var(--muted); }
+
+.rel { display: grid; gap: 22px; margin-top: 28px; }
+.rel article { display: grid; grid-template-columns: minmax(0, 9em) minmax(0, 1fr); gap: 4px 24px; border-top: 1px solid var(--rule); padding-top: 14px; }
+@media (max-width: 620px) { .rel article { grid-template-columns: minmax(0, 1fr); } }
+.rel .ver { font-family: var(--display); font-size: 1.6rem; font-weight: 700; line-height: 1; }
+.rel .date { font-family: var(--mono); font-size: .8rem; color: var(--muted); }
+.rel ul { margin: 0; padding-left: 1.1em; display: grid; gap: 4px; font-size: .95rem; }
+
+footer { margin-top: 72px; border-top: 2px solid var(--ink); padding-block: 28px 48px; }
+footer .cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px 48px; font-size: .88rem; color: var(--muted); }
+@media (max-width: 760px) { footer .cols { grid-template-columns: minmax(0, 1fr); } }
+footer .cols div { display: grid; gap: 8px; align-content: start; }
+footer h3 { font-size: 1.15rem; color: var(--ink); }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="Pascaline, to the top">
+      <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+        <circle cx="17" cy="16" r="13"/><circle cx="17" cy="16" r="8"/><circle cx="17" cy="16" r="3.6"/>
+        <path d="M17 3v26M4 16h26M7.8 6.8l18.4 18.4M26.2 6.8 7.8 25.2" stroke-width="1"/>
+        <path d="M1 15.2 17 16 1 16.8z" fill="currentColor" stroke="none"/>
+      </svg>
+      Pascaline
+    </a>
+    <nav aria-label="Sections">
+      <a href="#mesh">Crack-tip meshes</a>
+      <a href="#llm">LLM interfaces</a>
+      <a class="opt" href="#what">Capabilities</a>
+      <a class="opt" href="#verified">Verification</a>
+      <a href="#get">Install</a>
+      <a class="opt" href="#releases">Releases</a>
+      <a href="https://github.com/sangmin727/Pascaline">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap" id="top">
+  <div class="hero">
+    <div>
+      <h1>Pascaline</h1>
+      <p class="lead">A general finite-element program for elastic and elastic–plastic analysis, with two strengths: it designs the mesh at a crack tip by itself, and an LLM can drive every step.</p>
+      <p class="sub">Draw the outline and the crack line: Pascaline builds the spider web at the tip and fits it into the mesh around it, in free faces, structured faces and along 3-D crack fronts. Connect an LLM application through the built-in MCP server, or type your request in the Assistant panel, and watch the model being built, meshed and solved. J, K, T and C(t) along every crack, on your own computer, with no licence server.</p>
+      <div class="cta">
+        <a class="btn primary" href="#get">Get Pascaline 1.4.5</a>
+        <a class="btn ghost" href="#mesh">See the crack-tip meshes</a>
+      </div>
+      <div class="titleblock" aria-label="Release">
+        <div><div class="label">Release</div><div class="v">1.4.5</div></div>
+        <div><div class="label">Platform</div><div class="v">Windows 10 / 11, x64</div></div>
+        <div><div class="label">MCP tools</div><div class="v">52</div></div>
+        <div><div class="label">Download</div><div class="v">287 MB</div></div>
+        <div><div class="label">Licence</div><div class="v">MIT</div></div>
+      </div>
+    </div>
+    <figure class="web">
+      <canvas id="insert" width="520" height="520" role="img" aria-label="A structured mesh of square elements with a crack running in from the left. The sixteen elements around the crack tip are replaced by an O-grid box whose rings lead to a spider web of focused rings and spokes at the tip; every other element stays as it was."></canvas>
+      <figcaption>A spider web inserted into a structured mesh, as Pascaline does it: the 16 elements around the tip give way to an O-grid box (blue) whose outline meets the web's outer ring (gold) node to node. Every other element keeps its nodes.</figcaption>
+    </figure>
+  </div>
+
+  <section id="mesh" aria-labelledby="mesh-h">
+    <div class="intro">
+      <h2 id="mesh-h">Crack-tip meshes it designs by itself</h2>
+      <div class="body">
+        <p>A crack needs a focused mesh at its tip: rings of elements around it, the first ring collapsed onto the tip with quarter-point nodes, so that the stresses follow the singular field. It is usually drawn by hand, with partitions and seeds around every tip.</p>
+        <p>In Pascaline the model holds only the outline and the crack line. The spider web is the crack's meshing technique: it is generated when the part is meshed and fitted into whatever surrounds it, whether a free face of any shape, a structured face or the brick mesh around a 3-D crack front.</p>
+      </div>
+    </div>
+    <div class="ways">
+      <div>
+        <span class="big">Free faces</span>
+        <span class="for">A face of any shape around the crack line</span>
+        <p>The web is cut out at the tip, the face's edges are seeded from a size field that grows away from it, and the rest of the face is filled front by front with points aligned to the boundary and the crack lines. The triangles pair into nearly square quadrilaterals, smoothed without ever inverting an element.</p>
+      </div>
+      <div>
+        <span class="big">Structured faces</span>
+        <span class="for">The mesh stays as it is</span>
+        <p>Only the elements around the tip are replaced, typically 1 to 4 % of the face: by an O-grid box whose outline meets the web's outer ring node to node where the crack follows the element rows, or by a small free-mesh patch where it does not. Every other element keeps its nodes.</p>
+      </div>
+      <div>
+        <span class="big">3-D crack fronts</span>
+        <span class="for">Surface, corner and embedded cracks</span>
+        <p>A crack block sweeps the focused section along the elliptical front, its core sized by the front's local curvature so that strongly curved fronts do not fold, and is tied into the brick mesh around it.</p>
+      </div>
+    </div>
+    <div class="meshgrid">
+      <figure><div class="plate"><img src="img/web-free.webp" width="594" height="600" alt="A free quadrilateral mesh around an inclined crack, with a spider web of focused rings at each of its two tips." loading="lazy"></div><figcaption>A free face: two webs at the tips of an inclined crack, the rest an aligned quadrilateral mesh.</figcaption></figure>
+      <figure><div class="plate"><img src="img/web-kept.webp" width="485" height="600" alt="A structured grid of square elements in which a small box of elements around the crack tip holds a spider web; all other squares are unchanged." loading="lazy"></div><figcaption>A structured face: the web inserted; every other element is kept.</figcaption></figure>
+      <figure><div class="plate"><img src="img/web-ogrid.webp" width="733" height="600" alt="Close-up of the O-grid box: rings of quadrilaterals lead from the box outline to the spider web at the crack tip." loading="lazy"></div><figcaption>The O-grid box of an edge crack: the web's outer ring joined node to node to the box outline.</figcaption></figure>
+      <figure><div class="plate"><img src="img/web-patch.webp" width="848" height="600" alt="A crack inclined across the element rows of a structured grid: a patch of free quadrilaterals with two spider webs replaces the elements around it." loading="lazy"></div><figcaption>A crack across the element rows: a free-mesh patch replaces 64 of the face's 10,000 elements.</figcaption></figure>
+    </div>
+    <div class="stats" aria-label="Accuracy of the generated meshes">
+      <div><b>0.013 %</b><span>largest K error for a centre crack, a/W = 0.2 to 0.6, about 1,100 nodes (against Tada)</span></div>
+      <div><b>0.02 %</b><span>change in K as the web radius goes from 0.05 to 0.3 of the crack length</span></div>
+      <div><b>1–4 %</b><span>of a structured face's elements replaced by an inserted web</span></div>
+    </div>
+    <figure class="shot">
+      <div class="plate"><img src="img/crack-blocks.webp" width="2214" height="575" alt="Three crack meshes: a semi-elliptical surface crack in a quarter model, a quarter-elliptical corner crack at a free edge, and an embedded elliptical crack on a partition plane, each with focused rings along the front." loading="lazy"></div>
+      <figcaption>Crack blocks for a surface crack, a corner crack and an embedded crack. The rings of focused elements follow the elliptical front; the block is tied to the coarser bricks around it.</figcaption>
+    </figure>
+    <p class="note">One command refines it: <code>crack_tip_mesh(crack, refine=2)</code> doubles the rings, the elements per 90° and the elements along the front, and leaves the global mesh as it is.</p>
+  </section>
+
+  <section id="llm" aria-labelledby="llm-h">
+    <div class="intro">
+      <h2 id="llm-h">One set of commands for you, your scripts and your LLM</h2>
+      <div class="body">
+        <p>Every operation in Pascaline, from a sketch line to K along a crack front, is a command registered once, with its description and a JSON schema of its parameters. That one registration gives the Python commands of the Script board, the tools of the MCP server and the tools of the Assistant, so all three can do what the window does, and none of them lags behind.</p>
+        <p>The commands are written to be used in words. Regions are named by conditions such as <code>x == 381</code>, and each one is described by where it lies and which symmetry condition fits it. Cracks are named by their orientation, and a refused command says what to do instead.</p>
+      </div>
+    </div>
+    <div class="ways">
+      <div>
+        <span class="big">MCP server</span>
+        <span class="for">For Claude Desktop, Claude Code, Codex, Gemini CLI and other MCP clients</span>
+        <p>52 tools over standard input and output, with nothing to install. With a Pascaline window open, the client works on the model it shows: each change appears within a second, as one undo step. <code>render_view</code> returns a picture of the viewport, so a model that reads images can check its own work. Without a window, the tools work on a model of their own.</p>
+      </div>
+      <div>
+        <span class="big">Assistant panel</span>
+        <span class="for">In the program's window, with Claude, Gemini or an OpenAI-compatible service</span>
+        <p>Type a request in your own words; the model builds it with the same tools while you watch. Each tool call is shown with its result. Running a job, opening or saving a file, deleting and starting a new model wait for your Approve. Your API key stays on your computer, and every chat is logged there.</p>
+      </div>
+      <div>
+        <span class="big">Script board</span>
+        <span class="for">A Python console on the model in the window</span>
+        <p>Every command that changes the model, whether typed, sent by an MCP client or called by the Assistant, is appended to the model's journal as a line of Python. The journal replays the model, so it is a record of what the LLM did and a script you can vary.</p>
+      </div>
+    </div>
+
+    <div class="pair">
+    <figure class="chat" aria-labelledby="chat-cap">
+      <div class="panel">
+        <div class="head"><span class="label">Assistant</span><span class="mono">nvidia/nemotron-3-ultra-550b-a55b</span></div>
+        <div class="body">
+          <p class="you">Refine the crack-tip mesh of this model.</p>
+          <p class="call">→ <span class="fn">crack_tip_mesh</span>({"crack": "Crack-1", "refine": 2}) <span class="ok">✓</span><br>Crack Crack-1: crack-tip mesh now spider web radius 1.2, 10 rings (growth 1.225), 8 elements per 90 deg (was: spider web radius 1.2, 5 rings (growth 1.5), 4 elements per 90 deg); the global mesh is unchanged</p>
+          <div class="ai">
+            <p>The crack-tip mesh of <b>Crack-1</b> has been refined by a factor of 2:</p>
+            <ul>
+              <li><b>Rings</b>: 10 (was 5)</li>
+              <li><b>Elements per 90°</b>: 8 (was 4)</li>
+              <li><b>Growth factor</b>: 1.225 (was 1.5, adjusted to keep the same 1.2 radius)</li>
+              <li><b>Global mesh</b>: unchanged (size 2.0, quadratic plane strain)</li>
+            </ul>
+          </div>
+          <p class="you">Make the global mesh twice as fine as well.</p>
+          <p class="call">→ <span class="fn">mesh_size</span>({"size": 1}) <span class="ok">✓</span><br>Global size 1 (the global mesh; crack-tip meshes unchanged)</p>
+          <p class="ai">The global mesh size is now <b>1.0</b> (was 2.0), making it twice as fine. The crack-tip mesh of Crack-1 is unchanged (10 rings, 8 elements per 90°, radius 1.2).</p>
+        </div>
+      </div>
+      <figcaption id="chat-cap">The Assistant at work, from its log of 2026-12-01, verbatim: two requests, the tool each one called with the tool's reply, and the answers. The mesh in the window changed with each call.</figcaption>
+    </figure>
+    <div>
+    <div class="cfg" id="connect">
+      <div class="bar">
+        <span class="label">Connect an MCP client</span>
+        <div role="tablist" aria-label="MCP client">
+          <button type="button" role="tab" id="tab-cc" aria-controls="pane-cc" aria-selected="true">Claude Code</button>
+          <button type="button" role="tab" id="tab-json" aria-controls="pane-json" aria-selected="false" tabindex="-1">Claude Desktop, Gemini CLI</button>
+          <button type="button" role="tab" id="tab-codex" aria-controls="pane-codex" aria-selected="false" tabindex="-1">Codex</button>
+        </div>
+      </div>
+      <div class="pane" role="tabpanel" id="pane-cc" aria-labelledby="tab-cc">
+        <pre id="code-cc">claude mcp add fracturefe -- "C:\Pascaline\python\python.exe" -m fefrac.mcp_server</pre>
+        <button class="copy" type="button" data-copy="code-cc">Copy</button>
+        <p class="where">Run it once in a terminal. The server's name in the client is <code>fracturefe</code>.</p>
+      </div>
+      <div class="pane" role="tabpanel" id="pane-json" aria-labelledby="tab-json" hidden>
+        <pre id="code-json">{
+  "mcpServers": {
+    "fracturefe": {
+      "command": "C:\\Pascaline\\python\\python.exe",
+      "args": ["-m", "fefrac.mcp_server"]
+    }
+  }
+}</pre>
+        <button class="copy" type="button" data-copy="code-json">Copy</button>
+        <p class="where">Add it to <code>claude_desktop_config.json</code> (Claude Desktop) or <code>.gemini\settings.json</code> (Gemini CLI), then restart the client.</p>
+      </div>
+      <div class="pane" role="tabpanel" id="pane-codex" aria-labelledby="tab-codex" hidden>
+        <pre id="code-codex">[mcp_servers.fracturefe]
+command = 'C:\Pascaline\python\python.exe'
+args = ["-m", "fefrac.mcp_server"]</pre>
+        <button class="copy" type="button" data-copy="code-codex">Copy</button>
+        <p class="where">Add it to <code>.codex\config.toml</code> in your user folder.</p>
+      </div>
+    </div>
+    <p class="note">The examples assume the package was unzipped to <code>C:\Pascaline</code>. The server finds a running Pascaline window by itself; start one to watch the model as the client builds it.</p>
+    </div>
+    </div>
+
+    <h3 class="sub-h">Made for a model that makes mistakes</h3>
+    <ul class="rails">
+      <li><b>A data check before every job.</b> It finds unrestrained rigid-body motions, symmetry conditions that do not fit their faces, loads on symmetry faces and conditions on crack faces.</li>
+      <li><b>Refusals that say what to do.</b> A symmetry condition on the wrong face is refused, with the condition that fits. A crack given in a way that does not match its position is refused, with the parameters to give instead.</li>
+      <li><b>Approval before anything runs.</b> The card for a job lists the material, conditions, loads, crack and mesh, so values the model assumed are visible before you approve.</li>
+      <li><b>The model as it really is.</b> Each request to the Assistant carries a summary of the current model, including what you changed by hand in between.</li>
+      <li><b>No guessing loops.</b> A tool that fails three times in one request is blocked, and a declined step ends the request's tool calls. The Assistant is told to report only numbers that the tools returned.</li>
+      <li><b>Results as text and as data.</b> J, K and T along each front, with the deepest point marked, and read-only SQL on each job's results database.</li>
+    </ul>
+
+    <div class="stats" aria-label="How the LLM interfaces were tested">
+      <div><b>54</b><span>checks in the scripted MCP benchmark, all passed</span></div>
+      <div><b>20 / 20</b><span>messages typed as a user would, in the Assistant evaluation</span></div>
+      <div><b>3</b><span>LLM applications that drove it in recorded tests: Codex, Gemini and Nemotron</span></div>
+    </div>
+  </section>
+
+  <section id="what" aria-labelledby="what-h">
+    <div class="intro">
+      <h2 id="what-h">A general finite-element program</h2>
+      <div class="body">
+        <p>Pascaline solves static problems in 2-D parts (plane stress, plane strain, axisymmetric) and 3D parts, at small strain or in large deformation. Its materials are elastic (isotropic, orthotropic, anisotropic) and elastic–plastic: Mises and combined isotropic–kinematic hardening, deformation plasticity, Drucker–Prager, and pressure-dependent plasticity from test curves. Power-law creep and rubber hyperelasticity are there as well, and models of your own come in as behavior cards.</p>
+        <p>On every crack it evaluates the fracture parameters with domain and interaction integrals over rings of elements around the front: a value at each node of a 3-D front, averaged over the contours after the first. Crack-face pressure, temperatures, residual stresses and body forces enter the integrals.</p>
+      </div>
+    </div>
+      <div class="quant">
+        <div><span class="sym">J</span><span class="unit">N/mm</span><p>Energy release rate, for elastic, elastic–plastic and large-deformation analyses.</p></div>
+        <div><span class="sym">K<sub>I</sub>, K<sub>II</sub>, K<sub>III</sub></span><span class="unit">MPa√mm</span><p>Stress intensity factors, also for orthotropic and anisotropic materials.</p></div>
+        <div><span class="sym">T</span><span class="unit">MPa</span><p>The T-stress: the constraint at the crack tip.</p></div>
+        <div><span class="sym">C(t), C*</span><span class="unit">N/(mm·time)</span><p>Creep crack-tip parameters under power-law creep.</p></div>
+      </div>
+  </section>
+
+  <section id="workflow" aria-labelledby="flow-h">
+    <h2 id="flow-h">From a sketch to K along the front</h2>
+    <p class="muted" style="margin-top:12px;max-width:44em">The window is organised in modules, in the order a model is built. Every step is also a Python command, so a model made with the mouse can be replayed and varied in a script.</p>
+    <ol class="steps">
+      <li><h3>Part</h3><p>Sketch the section with constraints and dimensions, then extrude or revolve it into a 3D part.</p></li>
+      <li><h3>Property</h3><p>Materials, from linear elastic to plasticity, creep and rubber, and the sections that use them.</p></li>
+      <li><h3>Step</h3><p>Static, large-deformation and creep steps, with J, K, T and C(t) requested per crack.</p></li>
+      <li><h3>Interaction</h3><p>Cracks: through cracks, and surface, corner and embedded cracks in 3D parts; couplings and reference points.</p></li>
+      <li><h3>Load</h3><p>Pressure, also on the crack faces, tractions, forces, body loads and temperatures; symmetry and displacement conditions.</p></li>
+      <li><h3>Mesh</h3><p>Seeds, structured and free meshes, and the focused crack-tip mesh built around each crack.</p></li>
+      <li><h3>Job</h3><p>A data check that also finds unrestrained rigid-body motions, then the analysis in the background.</p></li>
+      <li><h3>Visualization</h3><p>Contours, cuts through the part, mirrored views, K along the front, and handbook solutions for comparison.</p></li>
+    </ol>
+    <figure class="shot">
+      <img src="img/window.webp" width="1500" height="837" alt="The Pascaline window in the Mesh module: the model tree on the left, the toolbox, and a quarter pipe whose inner surface holds a semi-elliptical crack, meshed with a focused crack block tied into the brick mesh." loading="lazy">
+      <figcaption>An axial surface crack at the bore of a pipe, 3 mm deep and 12 mm long: the crack block (orange crack face, yellow front) replaces the bricks around the crack and is tied to the mesh around it.</figcaption>
+    </figure>
+  </section>
+
+  <section aria-labelledby="feat-h">
+    <h2 id="feat-h">What is inside</h2>
+    <div class="feats">
+      <div>
+        <h3>Cracks and their meshes</h3>
+        <ul>
+          <li>Spider-web meshes at 2-D and axisymmetric crack tips, also inserted into structured faces</li>
+          <li>Crack blocks for semi-elliptical surface, corner and embedded cracks, tied into the brick mesh</li>
+          <li>Pipes, vessels and elbows as revolved parts, with axial and circumferential cracks named by their orientation</li>
+          <li>Several cracks in one part, close part-through cracks included</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Materials and analyses</h3>
+        <ul>
+          <li>Isotropic, orthotropic and anisotropic elasticity</li>
+          <li>Behavior cards: Mises and combined isotropic–kinematic hardening, deformation plasticity, Drucker–Prager, pressure-dependent plasticity from test curves, power-law creep, and seven hyperelastic forms</li>
+          <li>Cards of your own, imported after a check of the model on one material point</li>
+          <li>Large deformation, and creep steps with automatic time increments</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Handbook, results and scripts</h3>
+        <ul>
+          <li>A handbook of 12 closed-form K solutions: evaluate one, build its model, or compare a finished job with the solutions that apply; for you and as tools for the LLM</li>
+          <li>A results database per job (SQLite), with J, K and T along each front, read in the window, by commands or by SQL</li>
+          <li>Python commands with a replayable journal, a script board in the window, and a Python interface for scripts of your own</li>
+          <li>The MCP server and the Assistant panel, <a href="#llm">described above</a></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="verified" aria-labelledby="ver-h">
+    <h2 id="ver-h">Checked against known answers</h2>
+    <p class="muted" style="margin-top:12px;max-width:46em">This release was run through a benchmark manual: problems with closed-form solutions, published benchmark targets and handbook values, each with a stated tolerance. The manual, with every model file, is in the download.</p>
+    <div class="stats" aria-label="Benchmark manual">
+      <div><b>37</b><span>benchmark cases</span></div>
+      <div><b>109</b><span>checks, all passed</span></div>
+      <div><b>6</b><span>chapters, from linear elasticity to large deformation</span></div>
+    </div>
+    <div class="tbl">
+      <table>
+        <thead>
+          <tr><th>Problem</th><th>Reference</th><th class="n">Reference value</th><th class="n">Pascaline</th><th class="n">Difference</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Crack in a large plate under tension, K<sub>I</sub></td><td>Exact</td><td class="n">177.245 MPa√mm</td><td class="n">177.249</td><td class="n">+0.002 %</td></tr>
+          <tr><td>Penny-shaped crack, K<sub>I</sub></td><td>Sneddon, exact</td><td class="n">112.84 MPa√mm</td><td class="n">112.81</td><td class="n">−0.02 %</td></tr>
+          <tr><td>Embedded elliptical crack, K<sub>I</sub> at φ = 90°</td><td>Irwin, exact</td><td class="n">146.36 MPa√mm</td><td class="n">146.41</td><td class="n">+0.04 %</td></tr>
+          <tr><td>Two collinear cracks, inner tips, K<sub>I</sub></td><td>Westergaard, exact</td><td class="n">185.75 MPa√mm</td><td class="n">185.82</td><td class="n">+0.04 %</td></tr>
+          <tr><td>Elliptic membrane, σ<sub>yy</sub> at D</td><td>NAFEMS LE1 target</td><td class="n">92.7 MPa</td><td class="n">92.81</td><td class="n">+0.12 %</td></tr>
+          <tr><td>Plate with a hole, stress concentration</td><td>Kirsch, exact</td><td class="n">3.000</td><td class="n">3.004</td><td class="n">+0.14 %</td></tr>
+          <tr><td>Fully plastic J, double-edge cracked plate, h<sub>1</sub> (n = 5)</td><td>EPRI handbook</td><td class="n">1.17</td><td class="n">1.168</td><td class="n">−0.20 %</td></tr>
+          <tr><td>Rubber strip in pure shear, J at stretch 1.3</td><td>Rivlin and Thomas</td><td class="n">2.7923 N/mm</td><td class="n">2.7910</td><td class="n">−0.05 %</td></tr>
+          <tr><td>Cantilever with large deflection, tip deflection</td><td>Elastica</td><td class="n">0.30172 L</td><td class="n">0.30161 L</td><td class="n">−0.04 %</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">Values as in the benchmark manual of this release (docs\benchmarks\index.html in the download), where each case lists its model, its reference, the tolerance and the files to reproduce it.</p>
+  </section>
+
+  <section id="get" aria-labelledby="get-h">
+    <h2 id="get-h">Install in four steps</h2>
+    <div class="get">
+      <div>
+        <ol class="install">
+          <li><b>Unzip the download to a short path, such as C:\Pascaline.</b><span>Some bundled files have long names; a folder path longer than about 85 characters is too long for Windows to unpack them.</span></li>
+          <li><b>Start Pascaline.exe.</b><span>The program is not code-signed, so Windows may show a SmartScreen notice the first time: choose More info, then Run anyway.</span></li>
+          <li><b>Open an example and run it.</b><span>File ▸ Open Example… opens a cracked plate, a pipe or a part-through crack; in the Job module, submit its job and open the results.</span></li>
+          <li><b>Connect an LLM.</b><span>For the Assistant, open its panel at the bottom of the window, choose Settings…, then the provider, the model and your API key. For an MCP client, add the server <a href="#connect">as shown above</a>.</span></li>
+        </ol>
+      </div>
+      <div>
+        <h3>Requirements</h3>
+        <dl class="req">
+          <dt>System</dt><dd>Windows 10 or 11, 64-bit</dd>
+          <dt>Window</dt><dd>The WebView2 runtime that comes with Windows 10 and 11; without it the program opens in Microsoft Edge</dd>
+          <dt>Disk</dt><dd>About 840 MB unpacked</dd>
+          <dt>Memory</dt><dd>8 GB for 2-D models and small 3-D models; about 16 GB for a 3-D crack model with half a million unknowns</dd>
+          <dt>Included</dt><dd>Python 3.14 with NumPy, SciPy and Matplotlib, a multithreaded sparse direct solver, the MCP server, and the Assistant's clients for Claude and Gemini</dd>
+          <dt>LLM</dt><dd>For the Assistant, an API key of Anthropic, Google or an OpenAI-compatible service; for MCP, any MCP client. Pascaline itself runs without either.</dd>
+        </dl>
+      </div>
+    </div>
+
+    <div class="dl" id="download">
+      <header>
+        <div>
+          <div class="label">Download</div>
+          <h3>Pascaline 1.4.5 for Windows</h3>
+        </div>
+        <div id="dl-action"></div>
+      </header>
+      <div class="rows">
+        <div class="row"><span class="label">File</span><span class="val">Pascaline-1.4.5-win64.zip</span><span></span></div>
+        <div class="row"><span class="label">Size</span><span class="val">301,380,372 bytes (287 MB), 10,201 files</span><span></span></div>
+        <div class="row"><span class="label">SHA-256</span><span class="val" id="sha">0002333971303cac2e643c4c0dc674ec23e41fb9134c59cf26d325d2b2a03d19</span><button class="copy" type="button" data-copy="sha">Copy</button></div>
+        <div class="row"><span class="label">Check it</span><span class="val" id="verify">(Get-FileHash .\Pascaline-1.4.5-win64.zip -Algorithm SHA256).Hash</span><button class="copy" type="button" data-copy="verify">Copy</button></div>
+      </div>
+    </div>
+    <p class="note">Run the check in PowerShell in the folder of the download: the printed hash must equal the SHA-256 above. The zip also holds a manifest of every file's SHA-256.</p>
+  </section>
+
+  <section id="releases" aria-labelledby="rel-h">
+    <h2 id="rel-h">Releases</h2>
+    <div class="rel">
+      <article>
+        <div><div class="ver">1.4.5</div><div class="date">2026-12-07</div></div>
+        <ul><li>The guide's wording: a general finite-element program for elastic and elastic–plastic analysis.</li></ul>
+      </article>
+      <article>
+        <div><div class="ver">1.4.4</div><div class="date">2026-12-07</div></div>
+        <ul>
+          <li>The MCP server warns when it runs code older than the files on disk, and names its version.</li>
+          <li>Clearer tool answers: K_II of a mode-I crack, the element type, regions of several faces, a job just after its analysis.</li>
+          <li>A guide and a page that describe Pascaline as it is: a general finite-element program with self-designed crack-tip meshes and LLM interfaces.</li>
+        </ul>
+      </article>
+      <article>
+        <div><div class="ver">1.4.3</div><div class="date">2026-12-06</div></div>
+        <ul>
+          <li>A model with no boundary condition is refused, and the restraints that only stop rigid-body motion now hold whole 360° pipes, placed where they hold best, far from the cracks.</li>
+          <li>A region of several faces, such as both end faces of a pipe, is described face by face.</li>
+          <li>A user guide in the package, and a benchmark manual of checks against analytical solutions and published references.</li>
+        </ul>
+      </article>
+      <article>
+        <div><div class="ver">1.4.2</div><div class="date">2026-12-06</div></div>
+        <ul><li>The screenshots of the illustrated walkthrough cleaned up.</li></ul>
+      </article>
+      <article>
+        <div><div class="ver">1.4.1</div><div class="date">2026-12-06</div></div>
+        <ul>
+          <li>The singularity of the crack-tip elements is set per crack (quarter-point or not, one tip node or duplicate nodes), for large strains at the tip.</li>
+          <li>A part-through crack is described by its depth and half-length; clearer messages for rigid-body motions and crack-tip meshes.</li>
+          <li>Matplotlib, the Claude client and pip in the package; a trademark notice.</li>
+        </ul>
+      </article>
+      <article>
+        <div><div class="ver">1.4.0</div><div class="date">2026-12-06</div></div>
+        <ul>
+          <li>The handbook of closed-form stress intensity factors, and several interacting cracks in one part.</li>
+          <li>Behavior cards for plasticity, creep and hyperelasticity, and large deformation.</li>
+          <li>Scripting, the MCP server and the assistant panel; the program's own window; the benchmark manual.</li>
+        </ul>
+      </article>
+      <article>
+        <div><div class="ver">1.0.0</div><div class="date">2026-11-28</div></div>
+        <ul>
+          <li>The solver and the fracture evaluation (J, K, T, C(t) in 2-D and 3-D; plasticity, creep, anisotropy; crack-face, thermal and residual loads), the modelling window with its sketcher and part-through cracks, and the results viewer.</li>
+        </ul>
+      </article>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap cols">
+    <div>
+      <h3>Licence</h3>
+      <p>Pascaline is free software under the MIT License; its home is <a href="https://github.com/sangmin727/Pascaline">github.com/sangmin727/Pascaline</a>. The components shipped with it (Python and its packages, the WebView2 libraries) keep their own licences, listed in THIRD-PARTY-NOTICES.txt in the download. Intel's OpenMP runtime included there may not be reverse engineered, decompiled or disassembled.</p>
+      <p>The name comes from Blaise Pascal's calculating machine of 1642. Its geared wheel is the logo: the spokes and rings of a wheel are those of a crack-tip mesh, with a crack running into the hub.</p>
+    </div>
+    <div>
+      <h3>Trademarks</h3>
+      <p>NAFEMS is a trademark of NAFEMS Ltd. Intel and oneMKL are trademarks of Intel Corporation. Microsoft, Windows, Edge and WebView2 are trademarks of Microsoft Corporation. Claude is a trademark of Anthropic, Gemini of Google LLC, OpenAI and Codex of OpenAI, NVIDIA and Nemotron of NVIDIA Corporation. Other names may be trademarks of their owners. They are named to describe compatibility and sources; Pascaline is not affiliated with, endorsed or certified by any of them.</p>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function () {
+  // Where the zip is published (a release page or a file host). Empty: the page says the link is still to come.
+  var DOWNLOAD_URL = 'https://github.com/sangmin727/Pascaline/releases/tag/Pascaline1.4.5';
+
+  var act = document.getElementById('dl-action');
+  if (DOWNLOAD_URL) {
+    var a = document.createElement('a');
+    a.className = 'btn primary'; a.href = DOWNLOAD_URL; a.target = '_blank'; a.rel = 'noopener';
+    a.textContent = 'Download from GitHub';
+    act.appendChild(a);
+  } else {
+    var s = document.createElement('span');
+    s.className = 'btn'; s.setAttribute('aria-disabled', 'true');
+    s.textContent = 'Download link to follow';
+    act.appendChild(s);
+  }
+
+  document.querySelectorAll('button.copy').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var el = document.getElementById(b.getAttribute('data-copy'));
+      var text = el.textContent.trim();
+      function selectIt() {
+        var r = document.createRange(); r.selectNodeContents(el);
+        var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r);
+        b.textContent = 'Selected: press Ctrl+C';
+      }
+      try {
+        navigator.clipboard.writeText(text).then(function () {
+          b.textContent = 'Copied';
+          setTimeout(function () { b.textContent = 'Copy'; }, 1600);
+        }, selectIt);
+      } catch (e) { selectIt(); }
+    });
+  });
+
+  // ---- the MCP client tabs (arrow keys move between them)
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('.cfg [role="tab"]'));
+  function pick(t, focus) {
+    tabs.forEach(function (o) {
+      var on = o === t;
+      o.setAttribute('aria-selected', on ? 'true' : 'false');
+      o.tabIndex = on ? 0 : -1;
+      document.getElementById(o.getAttribute('aria-controls')).hidden = !on;
+    });
+    if (focus) t.focus();
+  }
+  tabs.forEach(function (t, i) {
+    t.addEventListener('click', function () { pick(t, false); });
+    t.addEventListener('keydown', function (e) {
+      var j = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 : null;
+      if (j === null) return;
+      e.preventDefault();
+      pick(tabs[(j + tabs.length) % tabs.length], true);
+    });
+  });
+
+  // ---- the hero: a spider web inserted into a structured mesh. The 16 cells around the tip give way to an O-grid box
+  // whose outline nodes meet the web's outer ring node to node; drawn in steps once the page shows it.
+  var cv = document.getElementById('insert');
+  var ctx = cv.getContext('2d');
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var prog = 0;                                      // 0: the mesh; 1: the box cleared; 2: its rings; 3: the web; 4: done
+
+  function tok(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+  function clamp(v) { return Math.max(0, Math.min(1, v)); }
+
+  function draw() {
+    var S = cv.clientWidth || 520;
+    var dpr = window.devicePixelRatio || 1;
+    if (cv.width !== Math.round(S * dpr)) { cv.width = Math.round(S * dpr); cv.height = Math.round(S * dpr); }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    var col = { panel: tok('--panel'), muted: tok('--muted'), steel: tok('--steel'), brass: tok('--brass-line'),
+                crack: tok('--crack') };
+    ctx.clearRect(0, 0, S, S);
+    ctx.fillStyle = col.panel; ctx.fillRect(0, 0, S, S);
+
+    var n = 10, pad = S * 0.05, h = (S - 2 * pad) / n;           // 10 x 10 structured cells
+    function X(i) { return pad + i * h; }
+    function Y(j) { return pad + j * h; }
+    var ti = 5, tj = 5, tx = X(ti), ty = Y(tj);                   // the tip, a lattice node; the crack comes from the left
+    var b0 = ti - 2, b1 = ti + 2, c0 = tj - 2, c1 = tj + 2;       // the box: 4 x 4 cells, an outline of 16 element edges
+    function seg(x0, y0, x1, y1) { ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); }
+
+    // the box, picked out before it is cleared
+    if (prog > 0.3 && prog < 1.6) {
+      ctx.globalAlpha = 0.16 * clamp((prog - 0.3) / 0.4) * (1 - clamp((prog - 1.2) / 0.4));
+      ctx.fillStyle = col.steel; ctx.fillRect(X(b0), Y(c0), 4 * h, 4 * h);
+      ctx.globalAlpha = 1;
+    }
+    // the structured mesh: inside the box only until it is cleared
+    var inside = 1 - clamp((prog - 0.8) / 0.5);
+    ctx.lineWidth = 1; ctx.strokeStyle = col.muted;
+    for (var j = 0; j <= n; j++) for (var i = 0; i < n; i++) {
+      var inH = j > c0 && j < c1 && i >= b0 && i < b1;
+      ctx.globalAlpha = 0.6 * (inH ? inside : 1);
+      if (ctx.globalAlpha > 0) seg(X(i), Y(j), X(i + 1), Y(j));
+    }
+    for (i = 0; i <= n; i++) for (j = 0; j < n; j++) {
+      var inV = i > b0 && i < b1 && j >= c0 && j < c1;
+      ctx.globalAlpha = 0.6 * (inV ? inside : 1);
+      if (ctx.globalAlpha > 0) seg(X(i), Y(j), X(i), Y(j + 1));
+    }
+    ctx.globalAlpha = 1;
+
+    // the outline nodes, in order around the box from the crack (left middle), and the web's rim nodes at the same steps
+    var walk = [[b0, tj], [b0, tj + 1], [b0, c1], [b0 + 1, c1], [ti, c1], [b1 - 1, c1], [b1, c1], [b1, tj + 1], [b1, tj],
+                [b1, tj - 1], [b1, c0], [b1 - 1, c0], [ti, c0], [b0 + 1, c0], [b0, c0], [b0, tj - 1]];
+    var N = 4, g = 1.5, rw = 0.62 * h, K = 16;
+    var rim = [], out = [];
+    for (var k = 0; k < K; k++) {
+      var a = Math.PI - k * 2 * Math.PI / K;
+      rim.push([tx + rw * Math.cos(a), ty + rw * Math.sin(a)]);
+      out.push([X(walk[k][0]), Y(walk[k][1])]);
+    }
+    if (prog >= 1) {                                               // the box outline
+      ctx.strokeStyle = col.steel; ctx.lineWidth = 1.6;
+      ctx.globalAlpha = clamp((prog - 1) / 0.3);
+      ctx.strokeRect(X(b0), Y(c0), 4 * h, 4 * h);
+      // rays from the outline to the rim, and the rings between them (graded toward the web)
+      var f = clamp((prog - 1.3) / 0.7);
+      ctx.lineWidth = 1.3;
+      for (k = 0; k < K; k++) {
+        var p0 = out[k], p1 = rim[k];
+        seg(p0[0], p0[1], p0[0] + (p1[0] - p0[0]) * f, p0[1] + (p1[1] - p0[1]) * f);
+      }
+      [0.42, 0.74].forEach(function (s, m) {
+        var vis = clamp((prog - 1.6 - 0.25 * m) / 0.3);
+        if (!vis) return;
+        ctx.globalAlpha = vis;
+        ctx.beginPath();
+        for (k = 0; k <= K; k++) {
+          var q0 = out[k % K], q1 = rim[k % K];
+          var x = q1[0] + (q0[0] - q1[0]) * s, y = q1[1] + (q0[1] - q1[1]) * s;
+          if (k) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+        }
+        ctx.stroke();
+      });
+      ctx.globalAlpha = 1;
+    }
+    if (prog >= 2.6) {                                             // the spider web: rings growing by 1.5, 16 spokes
+      var w = clamp((prog - 2.6) / 0.9);
+      ctx.strokeStyle = col.brass; ctx.lineWidth = 1.4;
+      ctx.globalAlpha = w;
+      for (k = 1; k <= N; k++) {
+        var r = rw * (Math.pow(g, k) - 1) / (Math.pow(g, N) - 1);
+        if ((N - k + 1) / N > w + 0.25) continue;                  // from the rim inward
+        ctx.beginPath(); ctx.arc(tx, ty, r, 0, 2 * Math.PI); ctx.stroke();
+      }
+      for (k = 0; k < K; k++) seg(tx, ty, tx + (rim[k][0] - tx) * w, ty + (rim[k][1] - ty) * w);
+      ctx.globalAlpha = 1;
+    }
+    // the crack: its faces open toward the left edge, the tip at the lattice node
+    var open = S * 0.011;
+    ctx.beginPath(); ctx.moveTo(X(0), ty - open); ctx.lineTo(tx, ty); ctx.lineTo(X(0), ty + open); ctx.closePath();
+    ctx.fillStyle = col.panel; ctx.fill();
+    ctx.strokeStyle = col.crack; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(X(0), ty - open); ctx.lineTo(tx, ty); ctx.lineTo(X(0), ty + open); ctx.stroke();
+    ctx.fillStyle = col.crack; ctx.beginPath(); ctx.arc(tx, ty, 3, 0, 2 * Math.PI); ctx.fill();
+  }
+
+  function run() {
+    if (reduce) { prog = 4; draw(); return; }
+    var t0 = null;
+    function frame(ts) {
+      if (t0 === null) t0 = ts;
+      prog = Math.min(4, (ts - t0) / 900);                        // about 3.6 s in all
+      draw();
+      if (prog < 4) requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  }
+  window.addEventListener('resize', draw);
+  try {
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', draw);
+    new MutationObserver(draw).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  } catch (e) {}
+  function start() {
+    prog = reduce ? 4 : 0; draw();
+    if (!('IntersectionObserver' in window)) { run(); return; }
+    var io = new IntersectionObserver(function (es) {
+      if (es.some(function (e) { return e.isIntersecting; })) { io.disconnect(); setTimeout(run, 400); }
+    }, { threshold: 0.4 });
+    io.observe(cv);
+  }
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(start); else start();
+})();
+</script>
+</body>
+</html>
