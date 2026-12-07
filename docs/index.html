@@ -90,7 +90,7 @@ p { margin: 0; }
 .titleblock > div { padding: 6px 12px 7px; border-left: 1px solid var(--ink); display: grid; gap: 2px; }
 .titleblock > div:first-child { border-left: 0; }
 .titleblock .v { font-family: var(--mono); font-size: .92rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
-@media (max-width: 560px) {
+@media (max-width: 600px), (min-width: 861px) and (max-width: 1140px) {   /* a narrow text column: two columns */
   .titleblock { grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
   .titleblock > div { border-left: 0; border-top: 1px solid var(--ink); }
   .titleblock > div:nth-child(-n+2) { border-top: 0; }
